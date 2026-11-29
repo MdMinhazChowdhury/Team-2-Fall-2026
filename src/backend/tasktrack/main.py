@@ -109,7 +109,9 @@ async def request_boundary(request: Request, call_next):
             request._body = bytes(body)
         if is_rate_limited(request.method, request.url.path):
             address = request.client.host if request.client else "unknown"
-            # Proxy headers must be trusted only from the configured reverse proxy.
+            # uvicorn rewrites request.client from X-Forwarded-For only when the direct peer
+            # is in FORWARDED_ALLOW_IPS (the web proxy in compose.yml); otherwise this is the
+            # peer address itself.
             if not await asyncio.to_thread(rate_limit, sign(address)):
                 return finish(
                     JSONResponse(

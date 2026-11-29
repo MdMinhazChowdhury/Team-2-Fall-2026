@@ -22,6 +22,7 @@ TaskTrack must protect account credentials, private task data, sessions, imports
 
 - Hash passwords with a maintained Argon2id implementation.
 - Apply reasonable password rules and rate limits without storing plaintext.
+- Key rate limits by client address, trusting forwarded client addresses only from the reverse proxy (`FORWARDED_ALLOW_IPS`; see `infra/OPERATIONS.md`, production prerequisites). Otherwise all users behind the proxy share one limit, and anyone could lock everyone out.
 - Store only hashes of verification, recovery, and session secrets.
 - Make verification and recovery tokens random, scoped, expiring, and single-use.
 - Rotate the session identifier after authentication and sensitive account changes.

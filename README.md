@@ -81,4 +81,8 @@ Exports contain active lists/tasks/checklists/tags, excluding schedules, reminde
 
 ## Release checks still required
 
-Firefox launch timed out in the inherited verification record. Docker/Redis/Celery transport and restart integration, live provider email, production HTTPS/alerts, staging deployment, backup restoration, five-volunteer usability study and second-developer setup/signoff remain unverified. See the evidence matrix rather than treating source presence as release approval.
+Firefox launch timed out in the inherited local verification record; the browser tests have since passed in Chrome, Chromium and Firefox in GitHub Actions. Docker/Redis/Celery transport and restart integration, live provider email, production HTTPS/alerts, staging deployment, backup restoration, five-volunteer usability study and second-developer setup/signoff remain unverified. See the evidence matrix rather than treating source presence as release approval.
+
+## Submission snapshots
+
+`Person-D-Submission/`, `Person-D-Submission.zip` and `Person-D-Sprint-2-Submission/` are assignment evidence, kept exactly as handed in. `Person-D-Sprint-2-Submission/TaskTrack/` is a frozen copy of the project from before the Sprint 1 account work. It lacks disabled-account checks, the administrator role, Sprint 2 rate limiting and later security fixes, so don't run or deploy it, even though its own README describes it as the updated source. The live application is in `src/`, and the root `compose.yml` runs it.

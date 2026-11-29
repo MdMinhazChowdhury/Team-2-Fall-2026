@@ -31,18 +31,27 @@ Feature modules may import shared components and API contracts but should not re
 
 ## Backend boundaries
 
-The `src/backend/tasktrack` package will contain:
+The `src/backend/tasktrack` package is a flat set of modules:
 
-- `api`: HTTP routes, dependencies, request context, and response mapping
-- `config`: typed environment configuration
-- `security`: passwords, sessions, CSRF, token hashing, and authorization helpers
-- `db`: engine, sessions, transaction utilities, and migration integration
-- `models`: SQLAlchemy persistence models
-- `schemas`: request and response validation
-- `services`: business use cases and account ownership enforcement
-- `jobs`: worker tasks, schedules, retries, and idempotency
-- `adapters`: email, object storage if required, and external integrations
-- `observability`: logging, request identifiers, health, and metrics
+- `main.py`: the FastAPI app; includes the routers, and holds the request middleware (request IDs, body-size limit, rate limiting, security headers, structured logging), the error handlers, and the `/api/health/live` and `/api/health/ready` checks
+- `api.py`: authentication and own-account routes (`/api/auth/*`, `/api/me*`)
+- `task_api.py`: lists, tasks, Trash, activity, tags, bulk actions, dashboard and reports
+- `extras_api.py`: recurrence, reminders, notifications, export and import
+- `admin_api.py`: administrator account routes (`/api/admin/*`)
+- `config.py`: typed environment configuration
+- `security.py`: passwords, sessions, CSRF, token hashing, and authorization dependencies
+- `db.py`: engine, sessions, and the clock
+- `models.py`: SQLAlchemy persistence models
+- `schemas.py`: request and response validation
+- `services.py`: task use cases and account ownership enforcement
+- `account_services.py`: administrator and account business rules
+- `factories.py`: account and task construction
+- `filters.py`: account-scoped task queries
+- `jobs.py`: Celery worker tasks, the beat schedule, retries, and idempotency
+- `adapters.py`: encrypted email outbox and SMTP delivery
+- `admin_cli.py`: command-line promotion of the first administrator
+
+There is no separate observability module: logging, request IDs and health checks live in `main.py`.
 
 Routes remain thin. Business rules and transactions belong in services. Persistence details do not leak into frontend contracts.
 

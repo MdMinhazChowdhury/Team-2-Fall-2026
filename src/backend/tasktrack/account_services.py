@@ -7,7 +7,7 @@ access to another account's lists, tasks, tags, notifications, exports, or histo
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from tasktrack.factories import AccountFactory
@@ -65,6 +65,7 @@ class AccountService:
 
     def set_active(self, actor: Account, account_id: str, active: bool) -> Account:
         self.require_admin(actor)
+        self._lock_active_admins()
         target = self._account(account_id, lock=True)
         if target.id == actor.id and not active:
             raise HTTPException(409, "Administrators cannot disable their own account")
@@ -77,9 +78,17 @@ class AccountService:
 
     def delete_account(self, actor: Account, account_id: str) -> None:
         self.require_admin(actor)
+        self._lock_active_admins()
         target = self._account(account_id, lock=True)
         if target.id == actor.id:
             raise HTTPException(409, "Administrators cannot delete their own account")
+        self._protect_last_admin(target)
+        self.db.delete(target)
+
+    def delete_own_account(self, account: Account) -> None:
+        """Delete the signed-in user's own account, keeping at least one active admin."""
+        self._lock_active_admins()
+        target = self._account(account.id, lock=True)
         self._protect_last_admin(target)
         self.db.delete(target)
 
@@ -90,19 +99,32 @@ class AccountService:
             raise HTTPException(404, "Account not found") from error
         query = select(Account).where(Account.id == account_id)
         if lock:
-            query = query.with_for_update()
+            # Reload under the lock so role/active reflect any change committed while waiting.
+            query = query.with_for_update().execution_options(populate_existing=True)
         account = self.db.scalar(query)
         if account is None:
             raise HTTPException(404, "Account not found")
         return account
 
+    def _lock_active_admins(self) -> list[str]:
+        """Lock every active admin row, in id order, and return their ids.
+
+        Callers take these locks before locking any target row. Concurrent removals then
+        queue behind each other instead of each holding one admin row and deadlocking.
+        PostgreSQL does not allow FOR UPDATE with an aggregate, so the rows are counted
+        in Python.
+        """
+        return list(
+            self.db.scalars(
+                select(Account.id)
+                .where(Account.role == "ADMIN", Account.active.is_(True))
+                .order_by(Account.id)
+                .with_for_update()
+            )
+        )
+
     def _protect_last_admin(self, target: Account) -> None:
         if target.role != "ADMIN" or not target.active:
             return
-        active_admins = self.db.scalar(
-            select(func.count())
-            .select_from(Account)
-            .where(Account.role == "ADMIN", Account.active.is_(True))
-        )
-        if active_admins == 1:
+        if len(self._lock_active_admins()) <= 1:
             raise HTTPException(409, "The last active administrator cannot be removed")
