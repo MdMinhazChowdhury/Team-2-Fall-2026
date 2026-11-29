@@ -3,7 +3,7 @@
 - **Date:** 2026-11-29 (revised the same day after a follow-up review of this list)
 - **Reviewed:** `origin/chore/agent-audit` @ `780ea2d` (Sprint 2 `5d300cf` plus the agent-skills config commit)
 - **Sources:** security audit (`docs/reviews/security-audit-2026-11-29.md`), AgentShield 1.6.0 scan (grade C, 60/100, see "Agent configuration" below), codemap pass, a documentation drift check, and a multi-pass review of this list and the agent docs
-- **Status:** Documentation fixes applied. Code fixes in progress: items 1, 4, 5 and 14 done.
+- **Status:** Documentation fixes applied. Code fixes in progress: items 1, 3, 4, 5, 6 and 14 done; item 9 won't be fixed.
 
 Each item lists the problem, where it is, and the intended change. Item numbers are stable, so an item keeps its number when its section or status changes. Status values: `Open`, `In progress`, `Done`, `Won't fix`, `Tracked elsewhere`.
 
@@ -22,7 +22,7 @@ Each item lists the problem, where it is, and the intended change. Item numbers 
 
 | # | Status | Change | Where | Intended change |
 |---|---|---|---|---|
-| 3 | Open | Stale code copy is presented as current | `Person-D-Sprint-2-Submission/README.md:3`, `Person-D-Sprint-2-Submission/TaskTrack/README.md` | Keep the copy as submission evidence, but edit both existing READMEs: the first says "The updated project source is in TaskTrack" and the second gives `docker compose up --build` steps. Say instead that the copy is a frozen, outdated snapshot that must not be run or deployed. It lacks disabled-account checks, the admin role, Sprint 2 rate limiting and patched dependencies. |
+| 3 | Done | Stale code copy is presented as current | `README.md` ("Submission snapshots") | The team decided to keep the submission folders exactly as handed in, so their own READMEs still describe the copy as current. Instead, the root `README.md` now says the `Person-D-*` folders are evidence and that `Person-D-Sprint-2-Submission/TaskTrack/` is a frozen, outdated copy that must not be run or deployed, and points to `src/` and the root `compose.yml`. |
 | 4 | Done | The last administrator can be removed | `src/backend/tasktrack/api.py` (`delete_account`), `src/backend/tasktrack/account_services.py` (`_lock_active_admins`, `_protect_last_admin`, `set_active`, `delete_account`, `delete_own_account`), `tests/backend/test_auth_hardening.py` | Fixed: `DELETE /api/me` now refuses to delete the last active admin (409), and admin disable/delete lock the active admin rows in id order before locking the target, then count them in Python, so concurrent removals queue instead of both succeeding or deadlocking. Locked target rows are reloaded, so they reflect changes committed while waiting. Recovery if ever needed: `python -m tasktrack.admin_cli promote <email>`. |
 | 19 | Open | Triage and wayfinder labels don't exist on GitHub | GitHub repo labels, `docs/agents/triage-labels.md` | Someone with write access runs the `gh label create` commands in `docs/agents/triage-labels.md`. Until then, `/to-spec`, `/to-tickets`, `/triage` and `/wayfinder` fail to publish or label issues. |
 
@@ -30,10 +30,10 @@ Each item lists the problem, where it is, and the intended change. Item numbers 
 
 | # | Status | Change | Where | Intended change |
 |---|---|---|---|---|
-| 6 | Open | Moderate advisory in dev tooling: `minimatch` GHSA-g3hv-75wg-m249 | `package.json`, `package-lock.json` | Fixed versions are already published. Bump `eslint` from 10.13.0 to 10.15.0 or later and `typescript-eslint` from 8.72.0 to 8.73.0 or later, regenerate `package-lock.json`, and re-run `npm audit`. The shipped frontend is not affected. |
+| 6 | Done | Moderate advisory in dev tooling: `minimatch` GHSA-g3hv-75wg-m249 | `package.json`, `package-lock.json` | Fixed: `eslint` 10.13.0 → 10.16.0 and `typescript-eslint` 8.72.0 → 8.74.0, which bring `minimatch` 11.0.9. `npm audit` now reports 0 vulnerabilities, and lint, format, type check, build and the frontend tests pass (run on Node 22; CI uses Node 24.15.0). |
 | 7 | Tracked elsewhere | GitHub Actions pinned by version tag | `.github/workflows/ci.yml` | Pin each action to a full commit SHA. Already a release check in `infra/OPERATIONS.md` (production prerequisites) and `docs/progress.md` (next release steps). |
 | 8 | Won't fix | API responses were reported to lack security headers | `src/backend/tasktrack/main.py` (`finish`) | Not a problem: `finish()` already adds `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store` and a CSP to every API response, plus HSTS in production. Only responses Caddy generates itself (413, 502) lack them. If that matters, use `header ?X-Content-Type-Options nosniff` in `infra/Caddyfile` so API responses don't get the header twice. |
-| 9 | Open | Local Windows usernames in committed files | About 29 tracked files under `docs/evidence/`, `docs/person-c/`, `docs/person-d/`, `Person-D-Submission/` and `Person-D-Sprint-2-Submission/`, plus 6 entries in `Person-D-Submission.zip` | Find every file with `git grep -l -i -E 'C:[\\/]+Users'` (the paths are written `C:\Users\`, `C:\\Users\\` and `C:/Users/`), replace them with relative paths, and rebuild the zip. Editing the files does not remove the usernames from git history. |
+| 9 | Won't fix | Local Windows usernames in committed files (the team chose to keep the submission evidence exactly as handed in) | About 29 tracked files under `docs/evidence/`, `docs/person-c/`, `docs/person-d/`, `Person-D-Submission/` and `Person-D-Sprint-2-Submission/`, plus 6 entries in `Person-D-Submission.zip` | Find every file with `git grep -l -i -E 'C:[\\/]+Users'` (the paths are written `C:\Users\`, `C:\\Users\\` and `C:/Users/`), replace them with relative paths, and rebuild the zip. Editing the files does not remove the usernames from git history. |
 
 ## Documentation drift
 
