@@ -8,4 +8,6 @@ COPY alembic.ini alembic.ini
 RUN useradd --create-home tasktrack
 USER tasktrack
 EXPOSE 8000
-CMD ["uvicorn", "tasktrack.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]
+# Forwarded client addresses are trusted only from FORWARDED_ALLOW_IPS (uvicorn's default
+# is 127.0.0.1 and ::1). compose.yml sets it to the web proxy's fixed address.
+CMD ["uvicorn", "tasktrack.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]

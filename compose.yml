@@ -40,6 +40,8 @@ services:
       TASKTRACK_DATABASE_URL: postgresql+psycopg://tasktrack:${POSTGRES_PASSWORD}@postgres:5432/tasktrack
       TASKTRACK_REDIS_URL: redis://redis:6379/0
       TASKTRACK_SMTP_HOST: mailpit
+      # Trust X-Forwarded-For only from the web proxy, so rate limits apply per client.
+      FORWARDED_ALLOW_IPS: ${TASKTRACK_PROXY_IP:-172.30.0.10}
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
@@ -90,8 +92,19 @@ services:
       context: .
       dockerfile: infra/frontend.Dockerfile
     ports: ['127.0.0.1:8080:8080']
+    networks:
+      default:
+        # Fixed so the API can trust forwarded client addresses from this proxy only.
+        ipv4_address: ${TASKTRACK_PROXY_IP:-172.30.0.10}
     depends_on:
       api: { condition: service_healthy }
+networks:
+  default:
+    ipam:
+      config:
+        # Override TASKTRACK_COMPOSE_SUBNET and TASKTRACK_PROXY_IP together if this
+        # range collides with a network on the host.
+        - subnet: ${TASKTRACK_COMPOSE_SUBNET:-172.30.0.0/24}
 volumes:
   postgres-data:
   redis-data:
