@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  CheckCheck,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   ListTodo,
@@ -11,13 +10,9 @@ import {
   ArrowDownToLine,
   Trash2,
   Plus,
-  LogOut,
-  Pencil,
 } from 'lucide-react';
 import {
   request,
-  taskInput,
-  statusLabel,
   type Account,
   type Dashboard,
   type Task,
@@ -25,26 +20,23 @@ import {
   type TaskPage,
   type Tag,
 } from '../api/client';
-import { TaskEditor } from '../features/TaskEditor';
-import {
-  AdminAccounts,
-  CalendarView,
-  Notifications,
-  Portability,
-  Reports,
-  Settings,
-} from '../features/Views';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Dialog, Field } from '../components/Dialog';
+import { AdminAccounts } from '../features/AdminAccounts';
+import { CalendarView } from '../features/CalendarView';
+import { Notifications } from '../features/Notifications';
+import { Portability } from '../features/Portability';
+import { Reports } from '../features/Reports';
+import { Settings } from '../features/Settings';
+import { TaskEditor } from '../features/TaskEditor';
+import { BulkBar } from '../features/tasks/BulkBar';
+import { TaskFilters } from '../features/tasks/TaskFilters';
+import { TaskRow } from '../features/tasks/TaskRow';
+import { TaskSummary } from '../features/tasks/TaskSummary';
+import type { TaskFilterValues } from '../features/tasks/types';
+import { WorkspaceSidebar } from './WorkspaceSidebar';
+import type { NavItem, View } from './workspace-types';
 
-type View =
-  | 'tasks'
-  | 'calendar'
-  | 'reports'
-  | 'notifications'
-  | 'settings'
-  | 'admin'
-  | 'data'
-  | 'trash';
 export function Workspace({
   account,
   signedOut,
@@ -54,7 +46,7 @@ export function Workspace({
 }) {
   const cache = useQueryClient();
   const [view, setView] = useState<View>('tasks');
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<TaskFilterValues>({
     q: '',
     list_id: '',
     status: '',
@@ -121,7 +113,14 @@ export function Workspace({
       setPending(false);
     }
   }
-  function filter(value: Partial<typeof filters>) {
+  function startManage(
+    kind: 'list' | 'tag',
+    item?: { id: string; name: string; version?: number },
+  ) {
+    setName(item?.name ?? '');
+    setManage(item ? { kind, id: item.id, version: item.version } : { kind });
+  }
+  function filter(value: Partial<TaskFilterValues>) {
     setFilters((old) => ({ ...old, ...value }));
     setPage(1);
     setSelected([]);
@@ -150,7 +149,7 @@ export function Workspace({
     )
       setManage(null);
   }
-  const nav = [
+  const nav: readonly NavItem[] = [
     { value: 'tasks', label: 'My tasks', icon: ListTodo },
     { value: 'calendar', label: 'Calendar', icon: CalendarDays },
     { value: 'reports', label: 'Reports', icon: ChartNoAxesColumnIncreasing },
@@ -172,142 +171,20 @@ export function Workspace({
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <aside className="sidebar">
-        <a href="#main" className="brand">
-          <CheckCheck aria-hidden="true" />
-          TaskTrack
-          <span className="brand-dot" />
-        </a>
-        <p className="sidebar-caption">A LITTLE MORE ORGANIZED</p>
-        <nav aria-label="Main navigation">
-          {nav.map((item) => (
-            <button
-              key={item.value}
-              className={view === item.value ? 'active' : ''}
-              aria-current={view === item.value ? 'page' : undefined}
-              onClick={() => navigate(item.value)}
-            >
-              <item.icon size={18} aria-hidden="true" />
-              {item.label}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-section">
-          <h2>Your lists</h2>
-          <button
-            aria-label="Create list"
-            onClick={() => {
-              setName('');
-              setManage({ kind: 'list' });
-            }}
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-        {lists.data?.map((list) => (
-          <div className="sidebar-list" key={list.id}>
-            <button
-              onClick={() => {
-                navigate('tasks');
-                filter({ list_id: list.id });
-              }}
-            >
-              <span className="list-dot" />
-              {list.name}
-            </button>
-            <button
-              aria-label={`Rename list ${list.name}`}
-              onClick={() => {
-                setName(list.name);
-                setManage({ kind: 'list', id: list.id, version: list.version });
-              }}
-            >
-              <Pencil size={13} />
-            </button>
-            <button
-              aria-label={`Delete list ${list.name}`}
-              onClick={() =>
-                confirm(
-                  `Delete “${list.name}”? Lists must be empty, including Trash.`,
-                  async () => {
-                    if (
-                      await mutate(`/lists/${list.id}`, 'DELETE', {
-                        confirmed: true,
-                        version: list.version,
-                      })
-                    )
-                      filter({ list_id: '' });
-                  },
-                )
-              }
-            >
-              ×
-            </button>
-          </div>
-        ))}
-        <div className="sidebar-section">
-          <h2>Tags</h2>
-          <button
-            aria-label="Create tag"
-            onClick={() => {
-              setName('');
-              setManage({ kind: 'tag' });
-            }}
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-        <div className="sidebar-tags">
-          {tags.data?.map((tag) => (
-            <div key={tag.id}>
-              <button
-                onClick={() => {
-                  navigate('tasks');
-                  filter({ tag_id: tag.id });
-                }}
-              >
-                # {tag.name}
-              </button>
-              <button
-                aria-label={`Rename tag ${tag.name}`}
-                onClick={() => {
-                  setName(tag.name);
-                  setManage({ kind: 'tag', id: tag.id });
-                }}
-              >
-                ✎
-              </button>
-              <button
-                aria-label={`Delete tag ${tag.name}`}
-                onClick={() =>
-                  confirm(
-                    `Delete tag “${tag.name}”? Tasks will be retained.`,
-                    async () => {
-                      if (await mutate(`/tags/${tag.id}`, 'DELETE'))
-                        filter({ tag_id: '' });
-                    },
-                  )
-                }
-              >
-                ×
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="account-block">
-          <span className="avatar">{account.email[0].toUpperCase()}</span>
-          <span className="account-email">{account.email}</span>
-          <button
-            aria-label="Log out"
-            disabled={pending}
-            onClick={async () => {
-              if (await mutate('/auth/logout', 'POST')) signedOut();
-            }}
-          >
-            <LogOut size={16} />
-          </button>
-        </div>
-      </aside>
+      <WorkspaceSidebar
+        account={account}
+        nav={nav}
+        view={view}
+        navigate={navigate}
+        lists={lists.data}
+        tags={tags.data}
+        onFilter={filter}
+        startManage={startManage}
+        confirm={confirm}
+        mutate={mutate}
+        pending={pending}
+        signedOut={signedOut}
+      />
       <main id="main" className="workspace">
         <header className="workspace-header">
           <div>
@@ -349,48 +226,7 @@ export function Workspace({
           </div>
         )}
         {view === 'tasks' && (
-          <section className="stats" aria-label="Task summary">
-            {[
-              {
-                label: 'Due today',
-                value: dashboard.data?.today,
-                due: 'today',
-              },
-              {
-                label: 'Coming up',
-                value: dashboard.data?.upcoming,
-                due: 'upcoming',
-              },
-              {
-                label: 'Overdue',
-                value: dashboard.data?.overdue,
-                due: 'overdue',
-              },
-              {
-                label: 'Completed',
-                value: dashboard.data?.status.COMPLETED,
-                due: '',
-              },
-            ].map((card, index) => (
-              <button
-                key={card.label}
-                onClick={() =>
-                  filter({
-                    due: card.due,
-                    status: index === 3 ? 'COMPLETED' : '',
-                  })
-                }
-              >
-                <span>{card.label}</span>
-                <strong>{card.value ?? '—'}</strong>
-                <small>
-                  {index === 3
-                    ? 'A moment for your progress'
-                    : 'Keep your next step in sight'}
-                </small>
-              </button>
-            ))}
-          </section>
+          <TaskSummary dashboard={dashboard.data} onFilter={filter} />
         )}
         {(view === 'tasks' || view === 'trash') && (
           <section className="task-section">
@@ -421,170 +257,20 @@ export function Workspace({
                 undone.
               </p>
             )}
-            <div className="filters">
-              <Field label="Search titles">
-                <input
-                  type="search"
-                  placeholder="Find a task…"
-                  value={filters.q}
-                  onChange={(e) => filter({ q: e.target.value })}
-                />
-              </Field>
-              <Field label="Filter list">
-                <select
-                  value={filters.list_id}
-                  onChange={(e) => filter({ list_id: e.target.value })}
-                >
-                  <option value="">All lists</option>
-                  {lists.data?.map((list) => (
-                    <option value={list.id} key={list.id}>
-                      {list.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Filter status">
-                <select
-                  value={filters.status}
-                  onChange={(e) => filter({ status: e.target.value })}
-                >
-                  <option value="">All statuses</option>
-                  {Object.entries(statusLabel).map(([key, name]) => (
-                    <option key={key} value={key}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Filter priority">
-                <select
-                  value={filters.priority}
-                  onChange={(e) => filter({ priority: e.target.value })}
-                >
-                  <option value="">All priorities</option>
-                  <option>LOW</option>
-                  <option>MEDIUM</option>
-                  <option>HIGH</option>
-                </select>
-              </Field>
-              <Field label="Filter tag">
-                <select
-                  value={filters.tag_id}
-                  onChange={(e) => filter({ tag_id: e.target.value })}
-                >
-                  <option value="">All tags</option>
-                  {tags.data?.map((tag) => (
-                    <option key={tag.id} value={tag.id}>
-                      {tag.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Due category">
-                <select
-                  value={filters.due}
-                  onChange={(e) => filter({ due: e.target.value })}
-                >
-                  <option value="">Any date</option>
-                  <option value="today">Today</option>
-                  <option value="upcoming">Upcoming</option>
-                  <option value="overdue">Overdue</option>
-                  <option value="undated">Undated</option>
-                </select>
-              </Field>
-              <Field label="Sort by">
-                <select
-                  value={filters.sort}
-                  onChange={(e) => filter({ sort: e.target.value })}
-                >
-                  <option value="due_date">Due date</option>
-                  <option value="priority">Priority</option>
-                  <option value="created_at">Newest first</option>
-                </select>
-              </Field>
-            </div>
+            <TaskFilters
+              filters={filters}
+              onFilter={filter}
+              lists={lists.data}
+              tags={tags.data}
+            />
             {selected.length > 0 && (
-              <div className="bulk-bar">
-                <strong>{selected.length} selected</strong>
-                <button
-                  disabled={pending}
-                  onClick={() =>
-                    mutate('/bulk', 'POST', {
-                      items: selected.map(({ id, version }) => ({
-                        id,
-                        version,
-                      })),
-                      action: 'complete',
-                    })
-                  }
-                >
-                  Complete selected
-                </button>
-                <select
-                  disabled={pending}
-                  aria-label="Move selected tasks"
-                  defaultValue=""
-                  onChange={(e) => {
-                    if (e.target.value)
-                      mutate('/bulk', 'POST', {
-                        items: selected.map(({ id, version }) => ({
-                          id,
-                          version,
-                        })),
-                        action: 'move',
-                        list_id: e.target.value,
-                      });
-                  }}
-                >
-                  <option value="">Move to…</option>
-                  {lists.data?.map((list) => (
-                    <option key={list.id} value={list.id}>
-                      {list.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Reprioritize selected tasks"
-                  disabled={pending}
-                  defaultValue=""
-                  onChange={(e) => {
-                    if (e.target.value)
-                      mutate('/bulk', 'POST', {
-                        items: selected.map(({ id, version }) => ({
-                          id,
-                          version,
-                        })),
-                        action: 'priority',
-                        priority: e.target.value,
-                      });
-                  }}
-                >
-                  <option value="">Set priority…</option>
-                  <option>LOW</option>
-                  <option>MEDIUM</option>
-                  <option>HIGH</option>
-                </select>
-                <button
-                  disabled={pending}
-                  onClick={() =>
-                    confirm(
-                      `Move ${selected.length} selected tasks to Trash?`,
-                      async () => {
-                        await mutate('/bulk', 'POST', {
-                          items: selected.map(({ id, version }) => ({
-                            id,
-                            version,
-                          })),
-                          action: 'trash',
-                          confirmed: true,
-                        });
-                      },
-                    )
-                  }
-                >
-                  Trash selected
-                </button>
-              </div>
+              <BulkBar
+                selected={selected}
+                lists={lists.data}
+                pending={pending}
+                mutate={mutate}
+                confirm={confirm}
+              />
             )}
             {tasks.isPending ? (
               <p role="status">Loading tasks…</p>
@@ -600,10 +286,7 @@ export function Workspace({
                 {!lists.data?.length && (
                   <button
                     className="primary"
-                    onClick={() => {
-                      setName('');
-                      setManage({ kind: 'list' });
-                    }}
+                    onClick={() => startManage('list')}
                   >
                     Create your first list
                   </button>
@@ -612,125 +295,24 @@ export function Workspace({
             ) : (
               <div className="task-list">
                 {tasks.data?.items.map((task) => (
-                  <article className="task-row" key={task.id}>
-                    {view !== 'trash' && (
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${task.title}`}
-                        checked={selected.some((item) => item.id === task.id)}
-                        onChange={(e) =>
-                          setSelected(
-                            e.target.checked
-                              ? [...selected, task]
-                              : selected.filter((item) => item.id !== task.id),
-                          )
-                        }
-                      />
-                    )}
-                    {view !== 'trash' && (
-                      <button
-                        className={`complete-button ${task.status === 'COMPLETED' ? 'done' : ''}`}
-                        disabled={pending}
-                        aria-label={`${task.status === 'COMPLETED' ? 'Reopen' : 'Complete'} ${task.title}`}
-                        onClick={() =>
-                          mutate(`/tasks/${task.id}`, 'PUT', {
-                            ...taskInput(task),
-                            version: task.version,
-                            status:
-                              task.status === 'COMPLETED'
-                                ? 'TODO'
-                                : 'COMPLETED',
-                          })
-                        }
-                      >
-                        {task.status === 'COMPLETED' ? '✓' : ''}
-                      </button>
-                    )}
-                    <div className="task-title">
-                      {view !== 'trash' ? (
-                        <button
-                          className={
-                            task.status === 'COMPLETED' ? 'completed-title' : ''
-                          }
-                          onClick={() => setEditor({ task })}
-                        >
-                          {task.title}
-                        </button>
-                      ) : (
-                        <strong>{task.title}</strong>
-                      )}
-                      <small>
-                        {
-                          lists.data?.find((list) => list.id === task.list_id)
-                            ?.name
-                        }{' '}
-                        {task.checklist.length > 0 &&
-                          `· ${task.checklist.filter((item) => item.completed).length}/${task.checklist.length} checklist`}
-                      </small>
-                    </div>
-                    <span
-                      className={`priority priority-${task.priority.toLowerCase()}`}
-                    >
-                      {task.priority.toLowerCase()}
-                    </span>
-                    <span className="task-date">
-                      {task.due_date || 'No date'}
-                    </span>
-                    <span className="status-pill">
-                      {statusLabel[task.status]}
-                    </span>
-                    {view === 'trash' ? (
-                      <div className="actions">
-                        <button
-                          disabled={pending}
-                          onClick={() =>
-                            mutate(`/tasks/${task.id}/restore`, 'POST', {
-                              confirmed: true,
-                              version: task.version,
-                            })
-                          }
-                        >
-                          Restore
-                        </button>
-                        <button
-                          className="danger-text"
-                          disabled={pending}
-                          onClick={() =>
-                            confirm(
-                              `Permanently delete “${task.title}”?`,
-                              async () => {
-                                await mutate(
-                                  `/tasks/${task.id}/permanent`,
-                                  'DELETE',
-                                  { confirmed: true, version: task.version },
-                                );
-                              },
-                            )
-                          }
-                        >
-                          Delete permanently
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        disabled={pending}
-                        aria-label={`Delete ${task.title}`}
-                        onClick={() =>
-                          confirm(
-                            `Move “${task.title}” to Trash? You can restore it within 30 days.`,
-                            async () => {
-                              await mutate(`/tasks/${task.id}`, 'DELETE', {
-                                confirmed: true,
-                                version: task.version,
-                              });
-                            },
-                          )
-                        }
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    )}
-                  </article>
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    trash={view === 'trash'}
+                    lists={lists.data}
+                    selected={selected.some((item) => item.id === task.id)}
+                    onSelect={(checked) =>
+                      setSelected(
+                        checked
+                          ? [...selected, task]
+                          : selected.filter((item) => item.id !== task.id),
+                      )
+                    }
+                    open={(task) => setEditor({ task })}
+                    pending={pending}
+                    mutate={mutate}
+                    confirm={confirm}
+                  />
                 ))}
               </div>
             )}
@@ -830,37 +412,13 @@ export function Workspace({
         </Dialog>
       )}
       {confirmation && (
-        <Dialog
-          title="Confirm action"
-          close={() => {
-            if (!pending) setConfirmation(null);
-          }}
-        >
-          <p>{confirmation.message}</p>
-          <div className="actions">
-            <button disabled={pending} onClick={() => setConfirmation(null)}>
-              Cancel
-            </button>
-            <button
-              className="danger"
-              disabled={pending}
-              onClick={async () => {
-                setPending(true);
-                try {
-                  await confirmation.action();
-                  setConfirmation(null);
-                } catch (error) {
-                  setMessage((error as Error).message);
-                  setConfirmation(null);
-                } finally {
-                  setPending(false);
-                }
-              }}
-            >
-              Confirm
-            </button>
-          </div>
-        </Dialog>
+        <ConfirmDialog
+          confirmation={confirmation}
+          pending={pending}
+          setPending={setPending}
+          failed={setMessage}
+          close={() => setConfirmation(null)}
+        />
       )}
     </div>
   );

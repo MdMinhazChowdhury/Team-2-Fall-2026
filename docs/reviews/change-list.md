@@ -3,7 +3,7 @@
 - **Date:** 2026-11-29 (revised the same day after a follow-up review of this list)
 - **Reviewed:** `origin/chore/agent-audit` @ `780ea2d` (Sprint 2 `5d300cf` plus the agent-skills config commit)
 - **Sources:** security audit (`docs/reviews/security-audit-2026-11-29.md`), AgentShield 1.6.0 scan (grade C, 60/100, see "Agent configuration" below), codemap pass, a documentation drift check, and a multi-pass review of this list and the agent docs
-- **Status:** Items 1, 3 to 6, 10 to 15, 18, 20 and 21 done. Open: 16 (optional UI split), 17 (AgentShield CI exclusion, only if AgentShield is adopted) and 19 (create the GitHub labels). Won't fix: 8 and 9. Tracked elsewhere: 2 and 7.
+- **Status:** Items 1, 3 to 6, 10 to 16, 18, 20 and 21 done. Open: 17 (AgentShield CI exclusion, only if AgentShield is adopted) and 19 (create the GitHub labels). Won't fix: 8 and 9. Tracked elsewhere: 2 and 7.
 
 Each item lists the problem, where it is, and the intended change. Item numbers are stable, so an item keeps its number when its section or status changes. Status values: `Open`, `In progress`, `Done`, `Won't fix`, `Tracked elsewhere`.
 
@@ -52,7 +52,7 @@ Each item lists the problem, where it is, and the intended change. Item numbers 
 
 | # | Status | Change | Where | Intended change |
 |---|---|---|---|---|
-| 16 | Open | Very large UI files | `src/frontend/routes/Workspace.tsx` (867 lines), `src/frontend/features/Views.tsx` (712 lines) | Split them by feature into `src/frontend/features/` (calendar, reports, settings, admin, data). |
+| 16 | Done | Very large UI files | `src/frontend/routes/`, `src/frontend/features/`, `src/frontend/components/ConfirmDialog.tsx` | `Views.tsx` (712 lines) is split into one file per view (`CalendarView`, `Reports`, `Notifications`, `AdminAccounts`, `Settings`, `Portability`). `Workspace.tsx` went from 867 to about 425 lines: it keeps the state and data loading, and the sidebar, summary cards, filters, bulk bar, task row and confirm dialog are now separate components. A pure move: markup and labels unchanged, the built CSS is byte-identical, and lint, type check, build, frontend tests and the Chromium browser tests pass. |
 
 ## Agent configuration (AgentShield)
 
