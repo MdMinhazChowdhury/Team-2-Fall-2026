@@ -1,127 +1,130 @@
-# TaskTrack Data Model Outline
+# TaskTrack Data Model
+
+This describes the schema as implemented in `src/backend/tasktrack/models.py` and the Alembic migrations in `src/backend/migrations/versions/`. Table names are given in parentheses.
 
 ## Modeling conventions
 
-- Primary keys use UUIDs.
-- Account-owned records include `account_id` directly when practical.
-- Event timestamps are timezone-aware UTC values.
-- Calendar-only due dates use a date type.
-- Mutable aggregate roots include a version integer for optimistic concurrency.
-- Created and updated timestamps are maintained consistently.
-- Sensitive tokens are represented only by hashes and expiry metadata.
+- Primary keys are UUIDs, except `task_tags` (composite key) and `rate_buckets` (keyed by a signed client address).
+- Account-owned rows carry `account_id`. Child rows (tasks, checklist items, task tags, recurrences, reminders) use composite foreign keys such as `(task_id, account_id)` so a child can never belong to a different account than its parent.
+- Event timestamps are timezone-aware UTC values. Calendar-only dates (due dates, recurrence dates) use a date type.
+- Lists and tasks carry a `version` integer for optimistic concurrency; stale updates return 409.
+- Secrets (sessions, email tokens) are stored only as SHA-256 hashes. Queued email is encrypted.
+- Deleting an account cascades to every row it owns.
 
-## Core entities
+## Accounts and authentication
 
-### Account
+### Account (`accounts`)
 
 Fields: id, email, password_hash, role, active, verified_at, timezone, email_reminders, created_at.
 
-Constraints: unique normalized email; role is USER or ADMIN; inactive or unverified accounts cannot authenticate; disabling an account revokes its sessions.
+Constraints: email unique (stored case-folded); role is `USER` or `ADMIN`; inactive or unverified accounts cannot authenticate; disabling an account revokes its sessions; at least one active administrator must remain.
 
-### Session
+### Session (`sessions`)
 
-Fields: id, account_id, secret_hash, created_at, last_seen_at, expires_at, revoked_at, user_agent_summary, network_metadata.
+Fields: id, account_id, secret_hash, expires_at, created_at, user_agent.
 
-Constraints: secret_hash unique; account-scoped indexes for active-session listing and revocation.
+Constraints: secret_hash unique. Revoking a session deletes its row; expired rows are deleted by the worker.
 
-### VerificationToken and RecoveryToken
+### Token (`tokens`)
 
-Fields: id, account_id, token_hash, purpose, created_at, expires_at, consumed_at.
+One table for email verification and password-reset links.
 
-Constraints: token_hash unique; single use; purpose and expiry checked transactionally.
+Fields: id, account_id, secret_hash, purpose (`verify` or `reset`), expires_at, consumed_at.
 
-### TaskList
+Constraints: secret_hash unique; single use (consumed under a row lock); expires after one hour; a password reset deletes all of the account's tokens and sessions. Expired rows are deleted by the worker.
 
-Fields: id, account_id, name, position, version, created_at, updated_at.
+### RateBucket (`rate_buckets`)
 
-Constraints: normalized name unique per account if product validation adopts that rule; ownership required for every operation.
+Fields: key (HMAC of the client address), window (minute number), count.
 
-### Task
+Used to rate-limit authentication and password-checking requests per client per minute. Old windows are deleted by the worker.
 
-Fields: id, account_id, list_id, title, description, due_date, status, priority, version, recurrence_rule_id, recurrence_occurrence_key, completed_at, deleted_at, purge_after, created_at, updated_at.
+## Tasks
 
-Constraints: title required; status in To Do, In Progress, Completed; priority in Low, Medium, High with Medium default; list and account must agree; unique recurrence occurrence key when present.
+### TaskList (`lists`)
 
-### ChecklistItem
+Fields: id, account_id, name, version, created_at.
 
-Fields: id, account_id, task_id, text, position, is_completed, completed_at, created_at, updated_at.
+Constraints: name 1 to 100 characters after trimming; a list can be deleted only when it has no tasks, including tasks in Trash.
 
-Constraints: task and account must agree; position ordered within a task.
+### Task (`tasks`)
 
-### Tag and TaskTag
+Fields: id, account_id, list_id, title, description, due_date, priority, status, version, created_at, updated_at, completed_at, deleted_at, purge_after, recurrence_id, occurrence.
 
-Tag fields: id, account_id, name, normalized_name, created_at, updated_at.
+Constraints: title 1 to 200 characters after trimming; status `TODO`, `IN_PROGRESS` or `COMPLETED`; priority `LOW`, `MEDIUM` (default) or `HIGH`; the list must belong to the same account; `(recurrence_id, occurrence)` unique, so each recurring occurrence is created once.
 
-TaskTag fields: account_id, task_id, tag_id, created_at.
+Trash: deleting a task sets `deleted_at` and `purge_after` (30 days later). Normal queries exclude deleted tasks, restore clears both fields, and the worker permanently deletes tasks past `purge_after`.
 
-Constraints: tag name unique per account; composite uniqueness prevents duplicate assignment; all linked records share an owner.
+### ChecklistItem (`checklist_items`)
 
-### RecurrenceRule
+Fields: id, account_id, task_id, text, position, completed.
 
-Fields: id, account_id, source_task_id, frequency, interval, local_start, account_timezone, optional_end_date, next_occurrence_at, active, created_at, updated_at.
+Constraints: belongs to a task in the same account; ordered by position.
 
-Constraints: supported frequencies are daily, weekly, and monthly; occurrence generation uses a deterministic key.
+### Tag (`tags`) and TaskTag (`task_tags`)
 
-### Reminder
+Tag fields: id, account_id, name, normalized_name.
 
-Fields: id, account_id, task_id, channel, local_schedule, scheduled_for_utc, status, delivery_key, attempt_count, last_error_code, delivered_at, created_at, updated_at.
+TaskTag fields: task_id, tag_id, account_id.
 
-Constraints: delivery_key unique; email reminders require account opt-in and verified email.
+Constraints: normalized tag name unique per account; `(task_id, tag_id)` is the primary key, so a tag is assigned once; the task and tag must share the account.
 
-### Notification
+### Activity (`activity`)
 
-Fields: id, account_id, task_id, reminder_id, type, title, body, read_at, created_at.
+Fields: id, account_id, task_id, event, fields, occurred_at.
 
-Constraints: notification creation is idempotent for one delivery key.
+Append-only events written by the services (created, edited, completed, reopened, trashed, restored, purged and so on). `fields` lists changed field names, not their values. `task_id` has no foreign key, so history survives permanent deletion.
 
-### ActivityEvent
+## Scheduling and notifications
 
-Fields: id, account_id, task_id, actor_account_id, event_type, changed_fields, occurred_at.
+### Recurrence (`recurrences`)
 
-Constraints: append-only from business services; payload excludes secrets and avoids unnecessary private snapshots.
+Fields: id, account_id, task_id, frequency, timezone, interval, anchor, next_date, end_date, active.
 
-### ImportBatch
+Constraints: one rule per source task; frequency `daily`, `weekly` or `monthly`. The worker generates task instances up to the current date in the rule's timezone, using the task's `(recurrence_id, occurrence)` key for idempotency.
 
-Fields: id, account_id, format_version, source_hash, status, record_counts, validation_summary, preview_expires_at, applied_at, created_at.
+### Reminder (`reminders`)
 
-Constraints: account-scoped; full validation precedes one-transaction application; source_hash may support duplicate detection.
+Fields: id, account_id, task_id, scheduled_at, email, delivered_at.
 
-### ExportJob
+The worker delivers due reminders once, skipping deleted or completed tasks. Email reminders also require the account's opt-in and a verified email address.
 
-Fields: id, account_id, format_version, status, requested_at, completed_at, expires_at, storage_reference, error_code.
+### Notification (`notifications`)
 
-Constraints: storage references are account-scoped and expire; exported content is not exposed by predictable identifiers.
+Fields: id, account_id, delivery_key, task_id, title, read_at, created_at.
 
-### JobExecution and OutboxEvent
+Constraints: delivery_key unique (`reminder:<reminder id>`), so each reminder produces at most one in-app notification.
 
-JobExecution fields: id, job_type, idempotency_key, status, attempt_count, scheduled_at, started_at, completed_at, last_error_code.
+### Outbox (`outbox`)
 
-OutboxEvent fields: id, aggregate_type, aggregate_id, event_type, payload, created_at, published_at.
+Fields: id, delivery_key, account_id, encrypted_payload, status, attempts, next_attempt_at, error_code.
 
-Constraints: idempotency_key unique; outbox writes share the business transaction that creates work.
+Queued email, encrypted with Fernet. delivery_key is unique and becomes the Message-ID. The worker retries with backoff, marks the message failed after five attempts, and clears the payload once delivered.
 
-## Important relationships
+## Data portability
 
-- Account owns sessions, lists, tasks, tags, reminders, notifications, activity, imports, and exports.
-- TaskList contains tasks.
-- Task contains checklist items and may reference one recurrence rule.
-- Tasks and tags have a many-to-many relationship through TaskTag.
-- Task may have multiple reminders and activity events.
-- RecurrenceRule generates tasks with unique occurrence keys.
-- Reminder produces at most one in-app notification per delivery key.
+### ImportBatch (`import_batches`)
 
-## Deletion behavior
+Fields: id, account_id, payload, expires_at, applied_at.
 
-Account deletion is a controlled workflow that revokes sessions, blocks new access, and removes or anonymizes account data according to the approved retention policy. List deletion requires confirmation and a documented decision on whether contained tasks move to Trash or block deletion. Task deletion uses the 30-day Trash lifecycle.
+A validated import preview. It expires after 15 minutes, is applied once in a single transaction, and its payload is cleared when applied.
 
-## Migration sequence
+### ExportJob (`export_jobs`)
 
-1. Accounts, sessions, and tokens.
-2. Lists, tasks, and checklist items.
-3. Tags and task-tag associations.
-4. Recurrence, reminders, and notifications.
-5. Activity history.
-6. Imports, exports, job execution, and outbox records.
-7. Performance indexes and constraints verified with representative data.
+Fields: id, account_id, status, payload, error_code, expires_at.
 
-The exact physical schema and indexes will be finalized in Phase 2 before the first Alembic migration.
+A background export, generated by the worker from an account-scoped snapshot and downloadable by its owner until it expires after one hour.
+
+## Relationships
+
+- An account owns its sessions, tokens, lists, tasks, tags, activity, notifications, outbox mail, import batches and export jobs.
+- A list contains tasks; a task contains checklist items, tag links, reminders and at most one recurrence rule.
+- Tasks and tags are many-to-many through `task_tags`.
+- A recurrence rule generates task instances; a reminder produces at most one notification.
+
+## Migration history
+
+1. `6fca594817ed`: initial account and task schema.
+2. `85b5da7633bd`: recurrence timezone.
+3. `903718b26e7a`: export jobs.
+4. `b6d4474d05ab`: account roles and active status.

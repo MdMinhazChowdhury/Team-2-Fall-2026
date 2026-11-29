@@ -1,6 +1,6 @@
 # ADR 0002 Use Celery with PostgreSQL Idempotency Records
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-29; implemented in Sprint 1)
 - **Date:** 2026-10-18
 
 ## Context

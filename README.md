@@ -81,7 +81,7 @@ Exports contain active lists/tasks/checklists/tags, excluding schedules, reminde
 
 ## Release checks still required
 
-Firefox launch timed out in the inherited verification record. Docker/Redis/Celery transport and restart integration, live provider email, production HTTPS/alerts, staging deployment, backup restoration, five-volunteer usability study and second-developer setup/signoff remain unverified. See the evidence matrix rather than treating source presence as release approval.
+Firefox launch timed out in the inherited local verification record; the browser tests have since passed in Chrome, Chromium and Firefox in GitHub Actions. Docker/Redis/Celery transport and restart integration, live provider email, production HTTPS/alerts, staging deployment, backup restoration, five-volunteer usability study and second-developer setup/signoff remain unverified. See the evidence matrix rather than treating source presence as release approval.
 
 ## Submission snapshots
 

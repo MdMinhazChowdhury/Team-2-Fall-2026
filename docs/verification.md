@@ -11,7 +11,7 @@ Local verification date: October 25, 2026 (America/New_York). Governing product 
 - Workload: 10 simultaneous authenticated accounts, 500 tasks each, 100 measured retrieval/update requests, page size 25, real PostgreSQL. The latest [measurement](evidence/performance.json) gives the exact p95 (approximately 0.26 seconds), platform and transport. In-process ASGI testing excludes network/proxy time and does not certify production capacity.
 - TypeScript production build, ESLint, Prettier check, Ruff lint/format and mypy passed. See [build output](evidence/build-console.txt) and [quality checks](evidence/quality-checks.txt).
 - Runtime Python and npm audits reported zero known vulnerabilities at execution; see [Python audit](evidence/python-audit.json) and [npm audit](evidence/npm-audit.json). This is not a security guarantee.
-- Firefox 157.0 was installed but launch timed out. See [launch evidence](evidence/firefox-launch.txt); no Firefox pass is claimed. Browser versions are recorded in [environment](evidence/environment.json).
+- Firefox 157.0 was installed but launch timed out. See [launch evidence](evidence/firefox-launch.txt); no local Firefox pass is claimed. Browser versions are recorded in [environment](evidence/environment.json). The Playwright suite has since passed in Chrome, Chromium and Firefox in the GitHub Actions "Verify TaskTrack" workflow, from the final Sprint 2 commit (`5d300cf`) onward; see `progress.md`.
 
 ## Functional test mapping
 

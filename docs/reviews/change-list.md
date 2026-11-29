@@ -3,7 +3,7 @@
 - **Date:** 2026-11-29 (revised the same day after a follow-up review of this list)
 - **Reviewed:** `origin/chore/agent-audit` @ `780ea2d` (Sprint 2 `5d300cf` plus the agent-skills config commit)
 - **Sources:** security audit (`docs/reviews/security-audit-2026-11-29.md`), AgentShield 1.6.0 scan (grade C, 60/100, see "Agent configuration" below), codemap pass, a documentation drift check, and a multi-pass review of this list and the agent docs
-- **Status:** Documentation fixes applied. Code fixes in progress: items 1, 3, 4, 5, 6 and 14 done; item 9 won't be fixed.
+- **Status:** Items 1, 3 to 6, 10 to 15, 18, 20 and 21 done. Open: 16 (optional UI split), 17 (AgentShield CI exclusion, only if AgentShield is adopted) and 19 (create the GitHub labels). Won't fix: 8 and 9. Tracked elsewhere: 2 and 7.
 
 Each item lists the problem, where it is, and the intended change. Item numbers are stable, so an item keeps its number when its section or status changes. Status values: `Open`, `In progress`, `Done`, `Won't fix`, `Tracked elsewhere`.
 
@@ -39,10 +39,10 @@ Each item lists the problem, where it is, and the intended change. Item numbers 
 
 | # | Status | Change | Where | Intended change |
 |---|---|---|---|---|
-| 10 | Open | Progress record not updated for Sprint 2 | `docs/progress.md` (status date 2026-10-26) | Add the Sprint 2 work: batched checklist and tag reads, the rate-limit extension, dependency fixes and new tests. Link this change list. |
-| 11 | Open | Architecture doc's backend module list is out of date | `docs/architecture.md` ("Backend boundaries") | Most listed modules exist as flat files. Correct the rest: there is no `observability` module (logging, request IDs and health live in `main.py`); routes are split across `api.py`, `task_api.py`, `extras_api.py` and `admin_api.py`; and `factories.py`, `filters.py`, `account_services.py` and `admin_cli.py` are missing from the list. |
-| 12 | Open | Data model doc describes tables that don't exist | `docs/data-model.md` | Replace `VerificationToken`/`RecoveryToken` with the single `tokens` table and `JobExecution`/`OutboxEvent` with `outbox`. Add `rate_buckets`, rename `ActivityEvent` to `activity`, and align field names with `src/backend/tasktrack/models.py`. |
-| 13 | Open | Decision records still marked Proposed | `docs/decisions/ADR-0001`, `ADR-0002`, `ADR-0003` | Mark them Accepted, since all three are implemented. |
+| 10 | Done | Progress record not updated for Sprint 2 | `docs/progress.md` | Updated to 2026-11-29 with Sprint 2 and review-fix sections linking this list, and corrected: CI now passes on GitHub, including the browser tests in Firefox. |
+| 11 | Done | Architecture doc's backend module list is out of date | `docs/architecture.md` ("Backend boundaries") | Now lists the 17 actual modules and notes that logging, request IDs and health checks live in `main.py`. |
+| 12 | Done | Data model doc describes tables that don't exist | `docs/data-model.md` | Rewritten from `src/backend/tasktrack/models.py` and the four migrations: every table, field, constraint, retention rule and the migration history. |
+| 13 | Done | Decision records still marked Proposed | `docs/decisions/ADR-0001`, `ADR-0002`, `ADR-0003` | Marked Accepted (2026-11-29), at the team's decision; all three are implemented. |
 | 14 | Done | Security plan omits the trusted-proxy dependency | `docs/security.md` | Added an authentication control: key rate limits by client address and trust forwarded addresses only from the reverse proxy, linking `infra/OPERATIONS.md`. Done with item 1. |
 | 15 | Done | No record of the security audit in the repo | `docs/reviews/security-audit-2026-11-29.md` | Added, and corrected after the follow-up review (see its "Revisions" section). |
 | 20 | Done | ADR-writing skills would create `docs/adr/` | `CLAUDE.md`, `docs/agents/domain.md` | Both now say that ADRs live in `docs/decisions/` as `ADR-NNNN-<slug>.md`, overriding the `docs/adr/` and `0001-slug.md` layout hard-coded in `/domain-modeling` and `/improve-codebase-architecture`. |
@@ -72,8 +72,6 @@ These are recorded in `docs/progress.md` or `infra/OPERATIONS.md` and are listed
 | 2 | Tracked elsewhere | Production HTTPS: `infra/Caddyfile` serves plain HTTP `:8080`, with no TLS or HSTS | `docs/progress.md` (incomplete release evidence), `infra/OPERATIONS.md` ("not a production HTTPS deployment"). When done: add a production Caddy site with automatic HTTPS and HSTS, publish ports 80 and 443 in `compose.yml`, and persist Caddy's `/data` and `/config` in named volumes. |
 | 7 | Tracked elsewhere | Pin GitHub Actions to commit SHAs | See the Hardening table. |
 
-- Firefox browser run has not passed.
-- Compose, the broker and worker restart behaviour, and real SMTP delivery are unverified.
-- CI has not run on GitHub.
+- Compose, the broker and worker restart behaviour, and real SMTP delivery are unverified. (CI now passes on GitHub, including the browser tests in Firefox; see `docs/progress.md`.)
 - There is no deployment, rollback, backup or restore rehearsal.
 - Usability results (O2) and second-developer sign-off (O5) are missing.
