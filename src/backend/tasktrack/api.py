@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import delete, select
 
 from tasktrack import schemas as s
-from tasktrack.account_services import account_data
+from tasktrack.account_services import AccountService, account_data
 from tasktrack.adapters import queue_mail
 from tasktrack.config import settings
 from tasktrack.db import now
@@ -27,7 +27,21 @@ from tasktrack.security import (
 router = APIRouter(prefix="/api", dependencies=[Depends(csrf)])
 
 
-def queue_token(db, account, purpose):
+# Keep the link on the last line: mail readers in the tests take everything after it.
+VERIFY_BODY = (
+    "If you didn't create a TaskTrack account, ignore this email.\n\n"
+    "Use this link within one hour to verify your email address:\n{url}"
+)
+ACTIVATE_BODY = (
+    "Someone, maybe you, tried to sign up or asked for a new verification link for this "
+    "address, but it already has an account that isn't verified yet. If this wasn't you, "
+    "ignore this email.\n\n"
+    "To use the account, choose a password with this link within one hour; that also "
+    "verifies the address:\n{url}"
+)
+
+
+def queue_token(db, account, purpose, subject=None, body=None):
     secret = secrets.token_urlsafe(48)
     db.add(
         Token(
@@ -43,9 +57,20 @@ def queue_token(db, account, purpose):
         db,
         account.id,
         account.email,
-        "TaskTrack " + purpose,
-        "Use this link within one hour:\n" + url,
+        subject or "TaskTrack " + purpose,
+        (body or "Use this link within one hour:\n{url}").format(url=url),
     )
+
+
+def queue_activation(db, account):
+    """Send an unverified account a set-password link instead of a verification link.
+
+    Its current password may have been chosen by someone who doesn't own the address,
+    so verifying it as-is would let that person sign in. Outstanding verify links are
+    revoked for the same reason; completing the reset verifies the address.
+    """
+    db.execute(delete(Token).where(Token.account_id == account.id, Token.purpose == "verify"))
+    queue_token(db, account, "reset", "TaskTrack: activate your account", ACTIVATE_BODY)
 
 
 def consume(db, value, purpose):
@@ -73,7 +98,9 @@ def register(data: s.Registration, db: DB):
         account = AccountFactory().create(email, hasher.hash(data.password))
         db.add(account)
         db.flush()
-        queue_token(db, account, "verify")
+        queue_token(db, account, "verify", body=VERIFY_BODY)
+    elif not account.verified_at:
+        queue_activation(db, account)
     return {
         "message": "If this address can be registered, a verification email will arrive shortly."
     }
@@ -90,7 +117,7 @@ def verify(data: s.TokenInput, db: DB):
 def resend(data: s.EmailInput, db: DB):
     account = db.scalar(select(Account).where(Account.email == str(data.email).casefold()))
     if account and not account.verified_at:
-        queue_token(db, account, "verify")
+        queue_activation(db, account)
     return {"message": "If verification is needed, an email will arrive shortly."}
 
 
@@ -129,6 +156,8 @@ def forgot(data: s.EmailInput, db: DB):
 def reset(data: s.Recovery, db: DB):
     account = consume(db, data.token, "reset")
     account.password_hash = hasher.hash(data.password)
+    # The link arrived at this address, so completing it proves the user controls it.
+    account.verified_at = account.verified_at or now()
     db.execute(delete(LoginSession).where(LoginSession.account_id == account.id))
     db.execute(delete(Token).where(Token.account_id == account.id))
     return {"message": "Password reset. Log in with your new password."}
@@ -197,6 +226,6 @@ def revoke_all(account: CurrentAccount, response: Response, db: DB):
 def delete_account(data: s.AccountDeletion, account: CurrentAccount, db: DB, response: Response):
     if not check_password(data.current_password, account.password_hash):
         raise HTTPException(400, "Current password is incorrect")
-    db.delete(account)
+    AccountService(db).delete_own_account(account)
     response.delete_cookie("tasktrack_session", path="/")
     return {"message": "Account and private data deleted"}
