@@ -3,7 +3,7 @@
 - **Date:** 2026-11-29 (revised the same day after a follow-up review of this list)
 - **Reviewed:** `origin/chore/agent-audit` @ `780ea2d` (Sprint 2 `5d300cf` plus the agent-skills config commit)
 - **Sources:** security audit (`docs/reviews/security-audit-2026-11-29.md`), AgentShield 1.6.0 scan (grade C, 60/100, see "Agent configuration" below), codemap pass, a documentation drift check, and a multi-pass review of this list and the agent docs
-- **Status:** Items 1, 3 to 6, 10 to 16, 18, 20 and 21 done. Open: 17 (AgentShield CI exclusion, only if AgentShield is adopted) and 19 (create the GitHub labels). Won't fix: 8 and 9. Tracked elsewhere: 2 and 7.
+- **Status:** Items 1, 3 to 6, 10 to 16, 18 and 20 to 22 done. Open: 17 (AgentShield CI exclusion, only if AgentShield is adopted) and 19 (create the GitHub labels). Won't fix: 8 and 9. Tracked elsewhere: 2 and 7.
 
 Each item lists the problem, where it is, and the intended change. Item numbers are stable, so an item keeps its number when its section or status changes. Status values: `Open`, `In progress`, `Done`, `Won't fix`, `Tracked elsewhere`.
 
@@ -47,6 +47,7 @@ Each item lists the problem, where it is, and the intended change. Item numbers 
 | 15 | Done | No record of the security audit in the repo | `docs/reviews/security-audit-2026-11-29.md` | Added, and corrected after the follow-up review (see its "Revisions" section). |
 | 20 | Done | ADR-writing skills would create `docs/adr/` | `CLAUDE.md`, `docs/agents/domain.md` | Both now say that ADRs live in `docs/decisions/` as `ADR-NNNN-<slug>.md`, overriding the `docs/adr/` and `0001-slug.md` layout hard-coded in `/domain-modeling` and `/improve-codebase-architecture`. |
 | 21 | Done | Agent issue-tracker commands lose data or fail on Windows | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` | Read and fetch now use `gh issue view --json` (plain `--comments` can drop the body when output isn't a terminal), list uses `--limit`, commands are quoted for PowerShell and use `--body-file`, rejections close as "not planned", the external-PR filter uses the REST API, and the category roles `bug`/`enhancement` are mapped. |
+| 22 | Done | Running the tests edited tracked evidence files | `playwright.config.ts`, `tests/e2e/workflows.spec.ts`, `tests/e2e/restart-probe.mjs`, `tests/performance/test_workload.py`, `.github/workflows/ci.yml`, `.gitignore` | Test output (browser report, screenshots, metrics, performance and JUnit results) now goes to the git-ignored `test-evidence/` folder, overridable with `TASKTRACK_EVIDENCE_DIR`, and CI uploads it as the `verification-evidence` artifact. `docs/evidence/` stays a committed record that is only updated on purpose. `docs/verification.md`, `docs/dependencies.md`, the migrations README and `tests/e2e/README.md` were refreshed at the same time. |
 
 ## Optional: maintainability
 

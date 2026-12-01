@@ -18,6 +18,7 @@ coverage/
 .vite/
 playwright-report/
 test-results/
+test-evidence/
 
 # Editors and operating systems
 .vscode/

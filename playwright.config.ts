@@ -7,7 +7,12 @@ export default defineConfig({
   workers: 1,
   reporter: [
     ['list'],
-    ['json', { outputFile: 'docs/evidence/browser-results.json' }],
+    [
+      'json',
+      {
+        outputFile: `${process.env.TASKTRACK_EVIDENCE_DIR || 'test-evidence'}/browser-results.json`,
+      },
+    ],
   ],
   use: {
     baseURL: 'http://127.0.0.1:5173',

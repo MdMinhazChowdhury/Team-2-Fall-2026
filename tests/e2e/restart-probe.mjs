@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
+const EVIDENCE = process.env.TASKTRACK_EVIDENCE_DIR || 'test-evidence';
+
 // Run only after stopping and relaunching the API against tasktrack_e2e.
 const state = JSON.parse(
   execFileSync(
@@ -39,11 +41,11 @@ try {
     true,
   );
   await page.screenshot({
-    path: 'docs/evidence/screenshots/api-restarted.png',
+    path: `${EVIDENCE}/screenshots/api-restarted.png`,
     fullPage: true,
   });
   writeFileSync(
-    'docs/evidence/api-restart.json',
+    `${EVIDENCE}/api-restart.json`,
     JSON.stringify(
       {
         recorded_at: new Date().toISOString(),
