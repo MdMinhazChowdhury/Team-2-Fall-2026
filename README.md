@@ -55,7 +55,7 @@ Automated checks:
 
 ```powershell
 $env:TASKTRACK_TEST_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@localhost:5432/tasktrack_test'
-.\.venv\Scripts\pytest.exe tests/unit tests/backend tests/performance --junitxml=docs/evidence/backend-results.xml
+.\.venv\Scripts\pytest.exe tests/unit tests/backend tests/performance --junitxml=test-evidence/backend-results.xml
 .\.venv\Scripts\ruff.exe check src/backend tests
 .\.venv\Scripts\ruff.exe format --check src/backend tests
 .\.venv\Scripts\mypy.exe

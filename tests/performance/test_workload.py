@@ -1,6 +1,7 @@
 """NFR5 workload: 10 concurrent accounts, 500 stored tasks each, real PostgreSQL."""
 
 import json
+import os
 import platform
 import statistics
 import threading
@@ -91,8 +92,7 @@ def test_ten_accounts_five_hundred_tasks_each(store):
         "target_seconds": 2,
         "passed": p95 < 2,
     }
-    Path("docs/evidence").mkdir(parents=True, exist_ok=True)
-    Path("docs/evidence/performance.json").write_text(
-        json.dumps(evidence, indent=2), encoding="utf8"
-    )
+    evidence_dir = Path(os.environ.get("TASKTRACK_EVIDENCE_DIR", "test-evidence"))
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    (evidence_dir / "performance.json").write_text(json.dumps(evidence, indent=2), encoding="utf8")
     assert p95 < 2, evidence

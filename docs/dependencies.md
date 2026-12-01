@@ -5,7 +5,7 @@ Recorded October 25, 2026. Exact dependency graphs are in `requirements.lock`, `
 - Python 3.14.4; FastAPI 0.162.0; SQLAlchemy 2.1.6; psycopg 3.3.6; Alembic 1.20.1; Argon2-CFFI 25.1.0; Celery 5.6.3; cryptography 50.0.2.
 - Node 24.15.0; React 19.3.1; TypeScript 6.0.3; Vite 8.3.5; Tailwind 4.3.3; TanStack Query 5.104.5; Playwright 1.64.1.
 - Real native PostgreSQL 18.6, downloaded through PostgreSQL's linked EDB binary distribution, running only on local loopback for isolated tests.
-- Installed Chrome 155.0.8059.85 and Playwright Chromium 156.0.8078.4 ran the browser suite. Playwright Firefox 157.0 failed to launch; it is not verified.
+- Installed Chrome 155.0.8059.85 and Playwright Chromium 156.0.8078.4 ran the browser suite. Playwright Firefox 157.0 failed to launch on that machine. Firefox has since passed the browser suite in GitHub Actions (see `progress.md`).
 
 Official references checked during setup:
 

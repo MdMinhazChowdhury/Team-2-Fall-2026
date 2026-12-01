@@ -1,8 +1,21 @@
 # Requirement verification index
 
-Local verification date: October 25, 2026 (America/New_York). Governing product scope is `requirements.md` and the repository architecture. The later Person C update maps the supplied instructor Sprint 1 rubric in [person-c/ALIGNMENT.md](person-c/ALIGNMENT.md). Results below are the original application's evidence; the new update's separate evidence is linked there.
+Governing product scope is `requirements.md` and the repository architecture. The later Person C update maps the supplied instructor Sprint 1 rubric in [person-c/ALIGNMENT.md](person-c/ALIGNMENT.md).
 
-## Recorded results
+## Current results (November 29, 2026)
+
+After Sprint 2 and the review fixes (`reviews/change-list.md`), on `sprint-2` at the merge of the review branch:
+
+- GitHub Actions "Verify TaskTrack" passes: Ruff, mypy, ESLint, Prettier, TypeScript build, frontend tests, the PostgreSQL 18.6 unit/backend/performance suite, `pip-audit`, `npm audit`, and the Playwright workflows in Chrome, Chromium and Firefox. Each run uploads its evidence as the `verification-evidence` artifact.
+- Locally: 124 unit and backend tests passed on PostgreSQL 16, including the new `test_auth_hardening.py` and `test_rate_limit_proxy.py`; 9 frontend tests passed; the 4 Playwright workflows passed in Chromium.
+- `npm audit` and `pip-audit -r requirements.lock` report no known vulnerabilities.
+- Not yet verified anywhere: a real Docker Compose run (including the fixed proxy address used for per-client rate limiting), Redis/Celery transport and restarts, and live SMTP.
+
+Tests now write their output to the git-ignored `test-evidence/` folder. The files under `evidence/` below are the October 25 record and are only updated on purpose.
+
+## Recorded results (October 25, 2026)
+
+Local verification date: October 25, 2026 (America/New_York). These are the original application's results; the Person C update's separate evidence is linked from its alignment notes.
 
 - PostgreSQL API/integrity/security/migration/worker-function/performance suite: **33 passed**, zero failures/skips. See [JUnit XML](evidence/backend-results.xml) and [console output](evidence/backend-console.txt).
 - Frontend controls/date tests: **8 passed**. See [console output](evidence/frontend-console.txt).

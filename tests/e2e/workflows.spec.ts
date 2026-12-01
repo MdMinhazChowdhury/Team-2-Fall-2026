@@ -3,6 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 
+// Test output goes to a git-ignored folder. Copy files into docs/evidence on purpose
+// when recording evidence, so running the tests never edits tracked files.
+const EVIDENCE = process.env.TASKTRACK_EVIDENCE_DIR || 'test-evidence';
+
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-10-25T12:00:00Z') });
 });
@@ -109,9 +113,9 @@ test('register, verify, create, edit, filter, complete, reload, cancel delete an
       exact: true,
     }),
   ).toBeVisible();
-  mkdirSync('docs/evidence/screenshots', { recursive: true });
+  mkdirSync(`${EVIDENCE}/screenshots`, { recursive: true });
   await page.screenshot({
-    path: `docs/evidence/screenshots/${info.project.name}-saved-workflow.png`,
+    path: `${EVIDENCE}/screenshots/${info.project.name}-saved-workflow.png`,
     fullPage: true,
   });
   await page
@@ -178,7 +182,7 @@ test('responsive controls and automated accessibility at 360, 768 and 1920 pixel
       .analyze();
     expect(results.violations).toEqual([]);
     await page.screenshot({
-      path: `docs/evidence/screenshots/${info.project.name}-${width}px.png`,
+      path: `${EVIDENCE}/screenshots/${info.project.name}-${width}px.png`,
       fullPage: true,
     });
   }
@@ -297,7 +301,7 @@ test('tags, bulk actions, calendar, schedules, reports, preferences and import/e
     page.getByRole('button', { name: 'Organized assignment', exact: true }),
   ).toHaveCount(2);
   await page.screenshot({
-    path: `docs/evidence/screenshots/${info.project.name}-organization.png`,
+    path: `${EVIDENCE}/screenshots/${info.project.name}-organization.png`,
     fullPage: true,
   });
 });
@@ -305,10 +309,10 @@ test('tags, bulk actions, calendar, schedules, reports, preferences and import/e
 test('client validation blocks blank names and tasks before API calls and permits correction', async ({
   page,
 }, info) => {
-  mkdirSync('docs/evidence/screenshots', { recursive: true });
+  mkdirSync(`${EVIDENCE}/screenshots`, { recursive: true });
   await page.goto('/');
   await page.screenshot({
-    path: `docs/evidence/screenshots/${info.project.name}-login.png`,
+    path: `${EVIDENCE}/screenshots/${info.project.name}-login.png`,
     fullPage: true,
   });
   await registerLogin(page);
@@ -376,7 +380,7 @@ test('client validation blocks blank names and tasks before API calls and permit
     .getByLabel('Checklist item 1', { exact: true })
     .fill('Review validation');
   await page.screenshot({
-    path: `docs/evidence/screenshots/${info.project.name}-task-editor.png`,
+    path: `${EVIDENCE}/screenshots/${info.project.name}-task-editor.png`,
     fullPage: true,
   });
   await page.getByRole('button', { name: 'Save task', exact: true }).click();
@@ -386,7 +390,7 @@ test('client validation blocks blank names and tasks before API calls and permit
   expect(writes).toHaveLength(2);
   const elapsed = performance.now() - started;
   writeFileSync(
-    `docs/evidence/${info.project.name}-workflow-metrics.json`,
+    `${EVIDENCE}/${info.project.name}-workflow-metrics.json`,
     JSON.stringify(
       {
         recorded_at: new Date().toISOString(),
@@ -407,7 +411,7 @@ test('client validation blocks blank names and tasks before API calls and permit
     .click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.screenshot({
-    path: `docs/evidence/screenshots/${info.project.name}-confirmation.png`,
+    path: `${EVIDENCE}/screenshots/${info.project.name}-confirmation.png`,
     fullPage: true,
   });
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
