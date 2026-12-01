@@ -35,17 +35,17 @@ The current local update ports the supplied account factory and administrator be
 
 ## Sprint 2 (November 14 to 15, 2026)
 
-- **Task reads:** task lists and exports load checklist items and tags with two batched queries per page instead of two per task (`services.details_many`), with a regression test.
-- **Security:** password change and account deletion share the authentication rate limit, vulnerable `dnspython` and `opentelemetry-api` versions were upgraded, and new account and security tests were added. See `sprint-2/person-b-handoff.md`.
-- **Task core handoff:** see `sprint-2/person-c-handoff.md`.
-- **Validation:** form fields reject whitespace-only names, browser tests wait for validation dialogs to close in every browser, and Person D's Sprint 2 evidence was added under `Person-D-Sprint-2-Submission/`.
+- Task lists and exports now load checklist items and tags in two queries per page instead of two per task (`services.details_many`), with a regression test.
+- Password change and account deletion now share the login rate limit, the vulnerable `dnspython` and `opentelemetry-api` versions were upgraded, and more account and security tests were added. See `sprint-2/person-b-handoff.md`.
+- Task core handoff notes are in `sprint-2/person-c-handoff.md`.
+- Forms reject names that are only spaces, the browser tests wait for validation dialogs to close in every browser, and Person D's Sprint 2 evidence is in `Person-D-Sprint-2-Submission/`.
 
 ## Sprint 2 review fixes (November 29, 2026)
 
-A security audit and review of Sprint 2 (`reviews/security-audit-2026-11-29.md`) produced a change list (`reviews/change-list.md`) that tracks each item's status. Fixed so far:
+We ran a security audit and review of Sprint 2 with Claude Code, which also drafted the fixes; we reviewed, tested and committed each one. The audit is in `reviews/security-audit-2026-11-29.md` and every item is tracked in `reviews/change-list.md`. What changed:
 
 - An unverified account registered by someone else can no longer be verified with that person's password.
-- The last active administrator can no longer be removed, including by deleting their own account or by two concurrent removals.
-- Authentication rate limits now apply per client behind the web proxy, instead of one limit shared by every user.
-- Development tooling no longer has known vulnerabilities (`npm audit`: 0).
-- The agent configuration, this progress record, the architecture and data-model docs and the ADR statuses were brought up to date.
+- The last active admin can no longer be removed, either by deleting their own account or by two admins removing each other at once.
+- Login rate limits now apply per client instead of one limit shared by everyone behind the proxy.
+- The lint tooling no longer has known vulnerabilities.
+- The agent config, this file, the architecture and data-model docs and the ADR statuses were brought up to date.
