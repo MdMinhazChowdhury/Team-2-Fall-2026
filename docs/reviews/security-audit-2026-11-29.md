@@ -1,8 +1,8 @@
 # Security Audit: Sprint 2
 
 - **Date:** 2026-11-29
-- **Scope:** `chore/agent-audit` @ `780ea2d` (Sprint 2 `5d300cf` plus the agent-skills config commit)
-- **Method:** Manual source review of the backend, frontend, infrastructure and CI configuration, plus dependency scans. The application was not run, and no live testing was performed.
+- **Scope:** the Sprint 2 code (`sprint-2` at `5d300cf`) plus the agent-skills config
+- **Method:** Source review of the backend, frontend, infrastructure and CI configuration, done with Claude Code (an AI coding assistant) and reviewed by the team, plus `pip-audit` and `npm audit` scans. The application was not run, and no live testing was done.
 - **Result:** No critical or high-severity findings. Two medium-severity issues need fixing before deployment, one medium-severity deployment gap is already tracked, and there are several low-severity items.
 - **Revised:** 2026-11-29, after a follow-up review of this report. Findings 1 to 7 and the "Administration" control were corrected; see "Revisions" at the end.
 
