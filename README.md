@@ -13,6 +13,9 @@ It is built as a modular monolith: a React and TypeScript frontend, a FastAPI ba
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
+- [Factory Pattern](#factory-pattern)
+- [Team and contributions](#team-and-contributions)
+- [Screenshots](#screenshots)
 - [Repository layout](#repository-layout)
 - [Getting started](#getting-started)
 - [Configuration](#configuration)
@@ -86,6 +89,31 @@ beat (every 30 s) ──> Redis ──> worker (Celery) ──> PostgreSQL, SMTP
 - **Data:** PostgreSQL holds all state, including deduplication keys; Redis only delivers jobs.
 
 Details: [architecture](docs/architecture.md), [data model](docs/data-model.md) and the [architecture decision records](docs/decisions/).
+
+## Factory Pattern
+
+The backend uses factory methods to centralize how it creates accounts and tasks. `AccountFactory` creates accounts for both public registration and administrator-managed account creation. `TaskFactory` creates tasks for the API, imports, and recurring instances so those paths share the same construction rules. Both factories live in [factories.py](src/backend/tasktrack/factories.py).
+
+## Team and contributions
+
+| Team member | Role | Contributions |
+|---|---|---|
+| Ian Batt (`slotting`) | Person A, repository and documentation | Defined the requirements and architecture, coordinated the Sprint 2 merge into main, and updated the README and verification documentation. |
+| Dennis Grodzicki (`dennisgrodzicki`) | Person B, account and security backend | Implemented account and administrator logic, extended rate limiting to signed-in password checks, updated dependencies, and added security regression tests. |
+| Elijah Navarro (`elilovescoding`) | Person C, task backend and performance | Contributed the task factory and filtering and batched checklist and tag reads. The Sprint 2 regression reduced those reads from 50 to 2 for a page of 25 tasks. |
+| James Lewis (`Sainntx`) | Person D, GUI and integration | Implemented the web interface, improved form validation, and supplied browser regression results and screenshots. |
+
+See the [commit history](https://github.com/MdMinhazChowdhury/Team-2-Fall-2026/commits/main/) and [Sprint 2 handoffs](docs/sprint-2/) for details.
+
+## Screenshots
+
+### Desktop task workflow
+
+![TaskTrack desktop workspace showing task filters and a completed task](docs/evidence/screenshots/chrome-saved-workflow.png)
+
+### Mobile task workspace
+
+[View the TaskTrack workspace at 360 px](docs/evidence/screenshots/chrome-360px.png).
 
 ## Repository layout
 
